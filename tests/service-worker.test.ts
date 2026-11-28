@@ -5,6 +5,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
 async function setup(response: unknown = { status: 'opened' }) {
   let click: ((tab: chrome.tabs.Tab) => Promise<void>) | undefined;
   const chromeMock = {
+    runtime: { id: 'extension', onMessage: { addListener: vi.fn() } },
     action: {
       onClicked: { addListener: (callback: typeof click) => { click = callback; } },
       setBadgeText: vi.fn().mockResolvedValue(undefined),
