@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import type { AssistantState, PageContent } from '../types';
 import { normalizeLanguage } from '../services/translation-languages';
 import type { TextChunk } from '../types';
+import type { QuestionResponse } from '../types/api';
 
 const originals = (chunks: TextChunk[]): TextChunk[] =>
   chunks.map(({ id, index, originalText }) => ({ id, index, originalText }));
 
 type TranslationStatus = 'idle' | 'awaiting_consent' | 'translating' | 'ready' | 'error' | 'cancelled';
+type QuestionStatus = 'idle' | 'awaiting_consent' | 'thinking' | 'starting_answer' | 'answering' | 'ready' | 'error';
 
 interface ReaderStore {
   status: AssistantState;
@@ -24,6 +26,20 @@ interface ReaderStore {
   translatedCount: number;
   consentSession: number | null;
   narration: 'original' | 'translated';
+  questionStatus: QuestionStatus;
+  questionOperation: number;
+  questionText: string;
+  questionLanguage: string | null;
+  questionAnswer: QuestionResponse | null;
+  questionError: string | null;
+  requestQuestion: (question: string, language: string) => void;
+  declineQuestion: () => void;
+  confirmQuestion: () => void;
+  receiveAnswer: (operation: number, answer: QuestionResponse) => void;
+  prepareAnswerAudio: (operation: number) => void;
+  answerStarted: (operation: number) => void;
+  answerFinished: (operation: number) => void;
+  failQuestion: (operation: number, message: string) => void;
   setSourceLanguage: (language: string) => void;
   setTargetLanguage: (language: string) => void;
   requestConsent: () => void;
@@ -50,10 +66,38 @@ export const useReaderStore = create<ReaderStore>((set) => ({
   status: 'idle', document: null, chunkIndex: 0, pendingIndex: null, sessionId: 0, error: null, errorSource: null,
   sourceLanguage: null, targetLanguage: 'en', translationStatus: 'idle', translationError: null,
   translationOperation: 0, translatedCount: 0, consentSession: null, narration: 'original',
+  questionStatus: 'idle', questionOperation: 0, questionText: '', questionLanguage: null,
+  questionAnswer: null, questionError: null,
+  requestQuestion: (question, language) => set((state) => state.document &&
+    state.translationStatus !== 'translating' && state.translationStatus !== 'awaiting_consent'
+    ? { questionStatus: 'awaiting_consent', questionOperation: state.questionOperation + 1,
+      questionText: question, questionLanguage: language, questionAnswer: null, questionError: null,
+      status: 'paused' } : state),
+  declineQuestion: () => set((state) => ({
+    questionStatus: 'idle', questionOperation: state.questionOperation + 1,
+    questionText: '', questionLanguage: null, questionAnswer: null, questionError: null
+  })),
+  confirmQuestion: () => set((state) => state.document && state.questionStatus === 'awaiting_consent'
+    ? { questionStatus: 'thinking' } : state),
+  receiveAnswer: (operation, answer) => set((state) => state.document && state.questionOperation === operation &&
+    state.questionStatus === 'thinking'
+    ? { questionAnswer: answer, questionStatus: 'ready', questionError: null } : state),
+  prepareAnswerAudio: (operation) => set((state) => state.questionOperation === operation &&
+    state.questionStatus === 'ready' && state.questionAnswer ? { questionStatus: 'starting_answer' } : state),
+  answerStarted: (operation) => set((state) => state.questionOperation === operation &&
+    state.questionStatus === 'starting_answer' ? { questionStatus: 'answering' } : state),
+  answerFinished: (operation) => set((state) => state.questionOperation === operation &&
+    (state.questionStatus === 'answering' || state.questionStatus === 'starting_answer')
+    ? { questionStatus: 'ready' } : state),
+  failQuestion: (operation, message) => set((state) => state.questionOperation === operation &&
+    (state.questionStatus === 'thinking' || state.questionStatus === 'answering' || state.questionStatus === 'starting_answer')
+    ? { questionStatus: 'error', questionError: message } : state),
   beginExtraction: () => set((state) => ({
     status: 'extracting', document: null, chunkIndex: 0, pendingIndex: null, sessionId: state.sessionId + 1,
     translationOperation: state.translationOperation + 1, translationStatus: 'idle', translationError: null,
-    translatedCount: 0, consentSession: null, narration: 'original', sourceLanguage: null, error: null, errorSource: null
+    translatedCount: 0, consentSession: null, narration: 'original', sourceLanguage: null, error: null, errorSource: null,
+    questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
+    questionLanguage: null, questionAnswer: null, questionError: null
   })),
   setDocument: (document) => set((state) => state.status === 'extracting'
     ? { document: { ...document, chunks: originals(document.chunks) },
@@ -61,12 +105,16 @@ export const useReaderStore = create<ReaderStore>((set) => ({
   setSourceLanguage: (language) => set((state) => ({
     sourceLanguage: language, translationOperation: state.translationOperation + 1, translationStatus: 'idle',
     translationError: null, translatedCount: 0, consentSession: null, narration: 'original', chunkIndex: 0,
+    questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
+    questionLanguage: null, questionAnswer: null, questionError: null,
     pendingIndex: null, document: state.document && { ...state.document,
       chunks: originals(state.document.chunks) }
   })),
   setTargetLanguage: (language) => set((state) => ({
     targetLanguage: language, translationOperation: state.translationOperation + 1, translationStatus: 'idle',
     translationError: null, translatedCount: 0, consentSession: null, narration: 'original', chunkIndex: 0,
+    questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
+    questionLanguage: null, questionAnswer: null, questionError: null,
     pendingIndex: null, document: state.document && { ...state.document,
       chunks: originals(state.document.chunks) }
   })),
@@ -108,5 +156,7 @@ export const useReaderStore = create<ReaderStore>((set) => ({
   stop: () => set((state) => ({ status: state.document ? 'idle' : 'error', chunkIndex: 0,
     translationOperation: state.translationOperation + 1, translationStatus: state.translationStatus === 'translating' ? 'cancelled' : state.translationStatus,
     consentSession: null,
+    questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
+    questionLanguage: null, questionAnswer: null, questionError: null,
     pendingIndex: null, error: state.document ? null : state.error, errorSource: state.document ? null : state.errorSource }))
 }));
