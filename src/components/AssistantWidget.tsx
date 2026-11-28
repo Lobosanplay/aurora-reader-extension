@@ -5,13 +5,18 @@ import { AuroraOrb } from './AuroraOrb';
 import { PlayerControls } from './PlayerControls';
 import { strings } from './strings';
 import { TranslationControls } from './TranslationControls';
+import { QuestionControls } from './QuestionControls';
 
 export function AssistantWidget({ onClose, onRetry }: { onClose: () => void; onRetry: () => void }): React.JSX.Element {
   const [minimized, setMinimized] = useState(false);
-  const { status, document, chunkIndex, pendingIndex, error, errorSource, translationStatus } = useReaderStore();
+  const { status, document, chunkIndex, pendingIndex, error, errorSource, translationStatus, questionStatus } = useReaderStore();
   const player = useAudioPlayer();
   const labels = strings[(navigator.language || document?.language || '').toLowerCase().startsWith('es') ? 'es' : 'en'];
-  const statusText = status === 'reading' ? labels.reading : status === 'paused' ? labels.paused
+  const questionBusy = ['awaiting_consent', 'thinking', 'starting_answer', 'answering'].includes(questionStatus);
+  const statusText = questionStatus === 'thinking' ? labels.thinking
+    : questionStatus === 'answering' ? labels.answering
+      : questionStatus === 'starting_answer' ? labels.answerStarting
+        : status === 'reading' ? labels.reading : status === 'paused' ? labels.paused
     : status === 'extracting' ? labels.extracting : translationStatus === 'translating' ? labels.translating
       : status === 'starting' ? labels.starting : status === 'error'
       ? errorSource === 'speech' ? labels.speechError : labels.error : labels.ready;
@@ -24,7 +29,9 @@ export function AssistantWidget({ onClose, onRetry }: { onClose: () => void; onR
       </div>
     </header>
     {!minimized && <div className="aurora-body">
-      <AuroraOrb state={translationStatus === 'translating' && status !== 'reading' ? 'translating' : status} />
+      <AuroraOrb state={questionStatus === 'thinking' ? 'thinking'
+        : questionStatus === 'answering' ? 'answering'
+          : translationStatus === 'translating' && status !== 'reading' ? 'translating' : status} />
       <p className="aurora-status" role="status">{statusText}</p>
       {document && <div className="aurora-meta">
         <span>{labels.page}</span><strong title={document.title}>{document.title}</strong>
@@ -34,9 +41,11 @@ export function AssistantWidget({ onClose, onRetry }: { onClose: () => void; onR
         {errorSource === 'extraction' && <button type="button" onClick={onRetry}>{labels.retry}</button>}
       </div>}
       {document && <TranslationControls labels={labels} stopAudio={player.stop} startAudio={player.start} />}
+      {document && <QuestionControls labels={labels} interrupt={player.interruptForQuestion} speakAnswer={player.speakAnswer} />}
       {status === 'paused' && <p className="aurora-checkpoint">{pendingIndex !== null && pendingIndex > chunkIndex ? labels.nextCheckpoint : labels.checkpoint}</p>}
       <PlayerControls status={status} available={!!document && translationStatus !== 'translating' &&
-        translationStatus !== 'awaiting_consent'} speechError={errorSource === 'speech'} labels={labels} {...player} />
+        translationStatus !== 'awaiting_consent' && !questionBusy} busy={questionBusy}
+        speechError={errorSource === 'speech'} labels={labels} {...player} />
       <p className="aurora-footnote">{labels.privacy}</p>
     </div>}
   </section>;

@@ -202,6 +202,53 @@ describe('useAudioPlayer lifecycle', () => {
     expect(useReaderStore.getState().status).not.toBe('reading');
     expect(synth.cancel).toHaveBeenCalled();
   });
+
+  it('pauses article audio for a question, speaks the answer once, then resumes the checkpoint explicitly', () => {
+    controls?.start();
+    spoken[0].onstart?.({} as SpeechSynthesisEvent);
+    spoken[0].onend?.({} as SpeechSynthesisEvent);
+    expect(useReaderStore.getState()).toMatchObject({ chunkIndex: 0, pendingIndex: 1, status: 'starting' });
+    controls?.interruptForQuestion();
+    useReaderStore.getState().requestQuestion('Why?', 'es');
+    useReaderStore.getState().confirmQuestion();
+    const operation = useReaderStore.getState().questionOperation;
+    const answer = { answer: 'Porque sí.', source: 'page' as const, context_sufficient: true };
+    useReaderStore.getState().receiveAnswer(operation, answer);
+    controls?.speakAnswer(answer.answer, 'es');
+    controls?.speakAnswer(answer.answer, 'es');
+    expect(spoken).toHaveLength(3);
+    expect(spoken[2]).toMatchObject({ text: 'Porque sí.', lang: 'es' });
+    spoken[2].onstart?.({} as SpeechSynthesisEvent);
+    expect(useReaderStore.getState()).toMatchObject({
+      questionStatus: 'answering', status: 'paused', chunkIndex: 0, pendingIndex: 1
+    });
+    spoken[2].onend?.({} as SpeechSynthesisEvent);
+    expect(useReaderStore.getState()).toMatchObject({
+      questionStatus: 'ready', status: 'paused', chunkIndex: 0, pendingIndex: 1
+    });
+    expect(spoken).toHaveLength(3);
+    controls?.resume();
+    expect(spoken[3]).toMatchObject({ text: 'Second passage.', lang: 'en' });
+    spoken[3].onstart?.({} as SpeechSynthesisEvent);
+    expect(useReaderStore.getState()).toMatchObject({ status: 'reading', chunkIndex: 1 });
+  });
+
+  it('stops answer audio on navigation, Stop, and question replacement', () => {
+    useReaderStore.getState().requestQuestion('What?', 'en');
+    useReaderStore.getState().confirmQuestion();
+    const operation = useReaderStore.getState().questionOperation;
+    useReaderStore.getState().receiveAnswer(operation, { answer: 'Answer.', source: 'general', context_sufficient: false });
+    controls?.speakAnswer('Answer.', 'en');
+    const staleStart = spoken[0].onstart;
+    useReaderStore.getState().requestQuestion('Next?', 'en');
+    staleStart?.({} as SpeechSynthesisEvent);
+    expect(useReaderStore.getState()).toMatchObject({ questionStatus: 'awaiting_consent', questionAnswer: null });
+    expect(synth.cancel).toHaveBeenCalled();
+    controls?.stop();
+    expect(useReaderStore.getState()).toMatchObject({ questionStatus: 'idle', status: 'idle' });
+    controls?.resume();
+    expect(spoken).toHaveLength(1);
+  });
 });
 
 function PlayerHarness({ onReady }: { onReady: (player: ReturnType<typeof useAudioPlayer>) => void }): React.JSX.Element {

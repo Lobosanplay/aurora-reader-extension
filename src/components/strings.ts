@@ -16,7 +16,19 @@ export const strings = {
     confirm: 'Send & translate', cancel: 'Keep local', translationError: 'Translation unavailable',
     privacy: 'No Aurora upload for original reading. Translation sends article text only after consent.',
     backendDisabled: 'Translation needs a configured backend and supported languages.',
-    chooseSource: 'Confirm the page language to translate.'
+    chooseSource: 'Confirm the page language to translate.',
+    questionLabel: 'Ask about this article', questionPlaceholder: 'Type a question…',
+    answerLanguage: 'Answer in', chooseAnswerLanguage: 'Choose a language',
+    ask: 'Ask', questionUnavailable: 'Questions need a configured backend and supported response language.',
+    questionConsentTitle: 'Share this question and page excerpts?',
+    questionConsentBody: 'Your question and original page excerpts below will go to the configured Aurora backend and may be processed by an external AI provider. This is separate from translation consent.',
+    reviewExcerpts: 'Review all excerpts to be sent',
+    sendQuestion: 'Send question', cancelQuestion: 'Keep reading',
+    thinking: 'Finding an answer…', answerStarting: 'Preparing answer voice…', answering: 'Speaking answer',
+    answer: 'Answer', sourcePage: 'Based on selected page excerpts (AI-generated)',
+    sourceGeneral: 'General AI knowledge, not sourced to this page',
+    sourceInsufficient: 'Page context was insufficient',
+    retryQuestion: 'Try question again'
   },
   es: {
     brand: 'Aurora Reader', ready: 'Listo para leer', extracting: 'Buscando el artículo…',
@@ -35,6 +47,18 @@ export const strings = {
     confirm: 'Enviar y traducir', cancel: 'Mantener local', translationError: 'Traducción no disponible',
     privacy: 'La lectura original no se envía a Aurora. La traducción solo envía texto tras tu permiso.',
     backendDisabled: 'La traducción necesita un servidor configurado e idiomas admitidos.',
-    chooseSource: 'Confirma el idioma de la página para traducir.'
+    chooseSource: 'Confirma el idioma de la página para traducir.',
+    questionLabel: 'Pregunta sobre el artículo', questionPlaceholder: 'Escribe tu pregunta…',
+    answerLanguage: 'Responder en', chooseAnswerLanguage: 'Elige un idioma',
+    ask: 'Preguntar', questionUnavailable: 'Las preguntas requieren un servidor e idioma admitido.',
+    questionConsentTitle: '¿Compartir la pregunta y fragmentos de la página?',
+    questionConsentBody: 'Tu pregunta y los fragmentos originales se enviarán al servidor Aurora configurado y podrían procesarlos un proveedor externo de IA. Este permiso es distinto al de traducción.',
+    reviewExcerpts: 'Ver todos los fragmentos que se enviarán',
+    sendQuestion: 'Enviar pregunta', cancelQuestion: 'Seguir leyendo',
+    thinking: 'Buscando respuesta…', answerStarting: 'Preparando voz de respuesta…', answering: 'Leyendo la respuesta',
+    answer: 'Respuesta', sourcePage: 'Basada en fragmentos de la página (generada por IA)',
+    sourceGeneral: 'Conocimiento general de IA, no basado en esta página',
+    sourceInsufficient: 'El contexto de la página fue insuficiente',
+    retryQuestion: 'Reintentar pregunta'
   }
 };

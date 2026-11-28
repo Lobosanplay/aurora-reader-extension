@@ -19,6 +19,7 @@ export function TranslationControls({ labels, stopAudio, startAudio }: {
   const supported = translationLanguages.includes(state.sourceLanguage ?? '') &&
     translationLanguages.includes(state.targetLanguage) && !!import.meta.env.VITE_API_BASE_URL;
   const locked = state.status === 'reading' || state.status === 'starting';
+  const questionBusy = ['awaiting_consent', 'thinking', 'starting_answer', 'answering'].includes(state.questionStatus);
   const change = (kind: 'source' | 'target', value: string): void => {
     stopAudio();
     if (kind === 'source') state.setSourceLanguage(value);
@@ -75,9 +76,9 @@ export function TranslationControls({ labels, stopAudio, startAudio }: {
     {!state.sourceLanguage && <p className="aurora-hint">{labels.chooseSource}</p>}
     {!sameLanguage && state.sourceLanguage && !supported && <p className="aurora-hint">{labels.backendDisabled}</p>}
     {state.translationStatus !== 'awaiting_consent' && !sameLanguage && <button type="button" className="aurora-translate"
-      disabled={!supported || locked || state.translationStatus === 'translating'}
+      disabled={!supported || locked || questionBusy || state.translationStatus === 'translating'}
       onClick={run}>{state.translationStatus === 'ready' ? labels.readTranslated : labels.translate}</button>}
-    {state.narration === 'translated' && <button type="button" className="aurora-original" onClick={() => {
+    {state.narration === 'translated' && <button type="button" className="aurora-original" disabled={questionBusy} onClick={() => {
       stopAudio(); state.readOriginal(); startAudio();
     }}>{labels.readOriginal}</button>}
   </div>;
