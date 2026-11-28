@@ -21,3 +21,13 @@ Build with `.env.worker` configured for a loopback API and an explicit language 
 3. On a document spanning several batches, verify sequential requests, passage progress, complete translated narration with the target voice, Pause → Resume checkpoint and Stop. Trigger a controlled backend failure in a later batch, retry, and check that only unfinished chunks are resent. Switch to Read original and verify the original voice/text.
 4. During a pending batch, Stop, close, change target, navigate, and replace article content at the same URL. A late response must not update the new session or play speech; no additional batch may be sent after cancellation. Reopening a different document requires a new confirmation.
 5. Check unavailable backend, timeout, rate limit, unsupported language, malformed response, provider error and long/oversized passage states; ensure actionable errors, no original-text corruption and no private text in logs. Verify 200% zoom, narrow width, keyboard focus, reduced-motion orb, Shadow DOM isolation and the generated manifest's single narrow backend permission.
+
+## Typed contextual questions (Chrome and Brave)
+
+Until the provider issue is fixed, verify the UI and offline tests without claiming a live answer. Once an authorized test provider works:
+
+1. Start original and translated narration, ask a typed question, and verify article speech stops. The question field and answer-language selector must be keyboard accessible. Unknown/unsupported source language requires an explicit response-language choice.
+2. Before confirmation, inspect the excerpt preview and expanded list; verify **no** `/api/v1/ask` request on typing, submission or decline. Confirm and inspect the actual request: question, response language, bounded original excerpts and title, with no URL, full article, history or audio.
+3. Confirm the displayed answer and `page` / `general` / `insufficient` wording. The labels are model-generated, not citations. Verify answer speech uses the chosen language, never overlaps article speech, and does not change the article checkpoint. After it ends, only explicit Resume may continue reading.
+4. Test Stop and close during thinking and speaking; replace the article at the same URL, navigate, change language, and submit a newer question while an older response is pending. No stale answer or audio may reach the new session. Retry must be explicit and require fresh question consent.
+5. Test provider unavailable, timeout, rate limit, unsupported language, malformed answer and speech failure. The answer text should remain visible if only speech fails. Recheck focus, 200% zoom, narrow layout, reduced motion, Shadow DOM styling and the narrow generated host permission.
