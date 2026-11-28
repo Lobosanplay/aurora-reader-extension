@@ -17,6 +17,7 @@ export function buildQuestionRequest(
   if (!current) throw new Error('There is no readable passage for this question.');
   const currentText = excerpt(current.originalText, 2000);
   const seen = new Set([current.originalText.trim()]);
+  const seenExcerpts = new Set([currentText]);
   const related: string[] = [];
   for (let distance = 1; related.length < 5 && distance < document.chunks.length; distance++) {
     for (const neighbor of [index + distance, index - distance]) {
@@ -24,7 +25,11 @@ export function buildQuestionRequest(
       if (!chunk || related.length >= 5) continue;
       const text = excerpt(chunk.originalText, 1600);
       const original = chunk.originalText.trim();
-      if (text && !seen.has(original)) { seen.add(original); related.push(text); }
+      if (text && !seen.has(original) && !seenExcerpts.has(text)) {
+        seen.add(original);
+        seenExcerpts.add(text);
+        related.push(text);
+      }
     }
   }
   return {

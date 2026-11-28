@@ -36,4 +36,13 @@ describe('bounded question context', () => {
     expect(request.context.current_chunk?.length).toBeLessThanOrEqual(2000);
     expect(request.context.related_chunks).toEqual([]);
   });
+  it('deduplicates passages whose different originals become identical bounded excerpts', () => {
+    const shared = 'Repeated opening words. '.repeat(90);
+    const document = { ...page, chunks: [
+      { id: 'a', index: 0, originalText: 'First.' },
+      { id: 'b', index: 1, originalText: shared + 'Unique ending A.' },
+      { id: 'c', index: 2, originalText: shared + 'Unique ending B.' }
+    ] };
+    expect(buildQuestionRequest(document, 0, 'Why?', 'en').context.related_chunks).toHaveLength(1);
+  });
 });

@@ -110,4 +110,26 @@ describe('contextual question session', () => {
     expect(await session.ask()).toEqual(reply);
     expect(ask).toHaveBeenCalledTimes(2);
   });
+
+  it('aborts the older pending question when a new one is submitted or language changes', async () => {
+    const pending = deferred();
+    ask.mockImplementationOnce(() => pending.promise);
+    useReaderStore.getState().requestQuestion('Old?', 'en');
+    useReaderStore.getState().confirmQuestion();
+    const running = session.ask();
+    const firstSignal = ask.mock.calls[0][1].signal as AbortSignal;
+    useReaderStore.getState().requestQuestion('New?', 'es');
+    expect(firstSignal.aborted).toBe(true);
+    useReaderStore.getState().confirmQuestion();
+    expect(await session.ask()).toEqual(reply);
+    pending.resolve(reply);
+    expect(await running).toBeNull();
+    expect(useReaderStore.getState()).toMatchObject({ questionText: 'New?', questionStatus: 'ready' });
+    useReaderStore.getState().requestQuestion('Another?', 'es');
+    useReaderStore.getState().confirmQuestion();
+    useReaderStore.getState().setTargetLanguage('es');
+    await session.ask();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(useReaderStore.getState()).toMatchObject({ questionStatus: 'idle', questionAnswer: null });
+  });
 });
