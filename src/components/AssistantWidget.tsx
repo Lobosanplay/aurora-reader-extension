@@ -9,11 +9,16 @@ import { QuestionControls } from './QuestionControls';
 
 export function AssistantWidget({ onClose, onRetry }: { onClose: () => void; onRetry: () => void }): React.JSX.Element {
   const [minimized, setMinimized] = useState(false);
-  const { status, document, chunkIndex, pendingIndex, error, errorSource, translationStatus, questionStatus } = useReaderStore();
+  const { status, document, chunkIndex, pendingIndex, error, errorSource, translationStatus, questionStatus, voiceStatus } = useReaderStore();
   const player = useAudioPlayer();
   const labels = strings[(navigator.language || document?.language || '').toLowerCase().startsWith('es') ? 'es' : 'en'];
-  const questionBusy = ['awaiting_consent', 'thinking', 'starting_answer', 'answering'].includes(questionStatus);
-  const statusText = questionStatus === 'thinking' ? labels.thinking
+  const questionBusy = ['awaiting_consent', 'thinking', 'starting_answer', 'answering'].includes(questionStatus) ||
+    voiceStatus !== 'idle' && voiceStatus !== 'error';
+  const statusText = voiceStatus === 'recording' ? labels.recording
+    : voiceStatus === 'requesting' ? labels.microphoneRequest
+      : voiceStatus === 'transcribing' ? labels.transcribing
+        : voiceStatus === 'awaiting_consent' ? labels.audioConsentTitle
+          : questionStatus === 'thinking' ? labels.thinking
     : questionStatus === 'answering' ? labels.answering
       : questionStatus === 'starting_answer' ? labels.answerStarting
         : status === 'reading' ? labels.reading : status === 'paused' ? labels.paused
@@ -29,7 +34,7 @@ export function AssistantWidget({ onClose, onRetry }: { onClose: () => void; onR
       </div>
     </header>
     {!minimized && <div className="aurora-body">
-      <AuroraOrb state={questionStatus === 'thinking' ? 'thinking'
+      <AuroraOrb state={voiceStatus === 'recording' ? 'listening' : questionStatus === 'thinking' ? 'thinking'
         : questionStatus === 'answering' ? 'answering'
           : translationStatus === 'translating' && status !== 'reading' ? 'translating' : status} />
       <p className="aurora-status" role="status">{statusText}</p>

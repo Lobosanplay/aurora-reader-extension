@@ -9,6 +9,7 @@ const originals = (chunks: TextChunk[]): TextChunk[] =>
 
 type TranslationStatus = 'idle' | 'awaiting_consent' | 'translating' | 'ready' | 'error' | 'cancelled';
 type QuestionStatus = 'idle' | 'awaiting_consent' | 'thinking' | 'starting_answer' | 'answering' | 'ready' | 'error';
+type VoiceStatus = 'idle' | 'requesting' | 'recording' | 'awaiting_consent' | 'transcribing' | 'error';
 
 interface ReaderStore {
   status: AssistantState;
@@ -32,6 +33,16 @@ interface ReaderStore {
   questionLanguage: string | null;
   questionAnswer: QuestionResponse | null;
   questionError: string | null;
+  voiceStatus: VoiceStatus;
+  voiceOperation: number;
+  voiceError: string | null;
+  beginVoice: () => number;
+  voiceStarted: (operation: number) => void;
+  voiceRecorded: (operation: number) => void;
+  voiceUploading: (operation: number) => void;
+  voiceTranscribed: (operation: number) => void;
+  voiceFailed: (operation: number, message: string) => void;
+  cancelVoice: () => void;
   requestQuestion: (question: string, language: string) => void;
   declineQuestion: () => void;
   confirmQuestion: () => void;
@@ -68,8 +79,33 @@ export const useReaderStore = create<ReaderStore>((set) => ({
   translationOperation: 0, translatedCount: 0, consentSession: null, narration: 'original',
   questionStatus: 'idle', questionOperation: 0, questionText: '', questionLanguage: null,
   questionAnswer: null, questionError: null,
+  voiceStatus: 'idle', voiceOperation: 0, voiceError: null,
+  beginVoice: () => {
+    let operation = 0;
+    set((state) => {
+      if (!state.document || (state.voiceStatus !== 'idle' && state.voiceStatus !== 'error') ||
+        ['awaiting_consent', 'thinking', 'starting_answer', 'answering'].includes(state.questionStatus) ||
+        state.translationStatus === 'translating' || state.translationStatus === 'awaiting_consent') return state;
+      operation = state.voiceOperation + 1;
+      return { voiceOperation: operation, voiceStatus: 'requesting', voiceError: null, status: 'paused' };
+    });
+    return operation;
+  },
+  voiceStarted: (operation) => set((state) => state.voiceOperation === operation && state.voiceStatus === 'requesting'
+    ? { voiceStatus: 'recording' } : state),
+  voiceRecorded: (operation) => set((state) => state.voiceOperation === operation && state.voiceStatus === 'recording'
+    ? { voiceStatus: 'awaiting_consent' } : state),
+  voiceUploading: (operation) => set((state) => state.voiceOperation === operation && state.voiceStatus === 'awaiting_consent'
+    ? { voiceStatus: 'transcribing' } : state),
+  voiceTranscribed: (operation) => set((state) => state.voiceOperation === operation && state.voiceStatus === 'transcribing'
+    ? { voiceStatus: 'idle', voiceError: null } : state),
+  voiceFailed: (operation, message) => set((state) => state.voiceOperation === operation &&
+    state.voiceStatus !== 'idle' ? { voiceStatus: 'error', voiceError: message } : state),
+  cancelVoice: () => set((state) => ({
+    voiceOperation: state.voiceOperation + 1, voiceStatus: 'idle', voiceError: null
+  })),
   requestQuestion: (question, language) => set((state) => state.document &&
-    state.translationStatus !== 'translating' && state.translationStatus !== 'awaiting_consent'
+    state.voiceStatus === 'idle' && state.translationStatus !== 'translating' && state.translationStatus !== 'awaiting_consent'
     ? { questionStatus: 'awaiting_consent', questionOperation: state.questionOperation + 1,
       questionText: question, questionLanguage: language, questionAnswer: null, questionError: null,
       status: 'paused' } : state),
@@ -97,7 +133,8 @@ export const useReaderStore = create<ReaderStore>((set) => ({
     translationOperation: state.translationOperation + 1, translationStatus: 'idle', translationError: null,
     translatedCount: 0, consentSession: null, narration: 'original', sourceLanguage: null, error: null, errorSource: null,
     questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
-    questionLanguage: null, questionAnswer: null, questionError: null
+    questionLanguage: null, questionAnswer: null, questionError: null,
+    voiceOperation: state.voiceOperation + 1, voiceStatus: 'idle', voiceError: null
   })),
   setDocument: (document) => set((state) => state.status === 'extracting'
     ? { document: { ...document, chunks: originals(document.chunks) },
@@ -107,6 +144,7 @@ export const useReaderStore = create<ReaderStore>((set) => ({
     translationError: null, translatedCount: 0, consentSession: null, narration: 'original', chunkIndex: 0,
     questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
     questionLanguage: null, questionAnswer: null, questionError: null,
+    voiceOperation: state.voiceOperation + 1, voiceStatus: 'idle', voiceError: null,
     pendingIndex: null, document: state.document && { ...state.document,
       chunks: originals(state.document.chunks) }
   })),
@@ -115,6 +153,7 @@ export const useReaderStore = create<ReaderStore>((set) => ({
     translationError: null, translatedCount: 0, consentSession: null, narration: 'original', chunkIndex: 0,
     questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
     questionLanguage: null, questionAnswer: null, questionError: null,
+    voiceOperation: state.voiceOperation + 1, voiceStatus: 'idle', voiceError: null,
     pendingIndex: null, document: state.document && { ...state.document,
       chunks: originals(state.document.chunks) }
   })),
@@ -158,5 +197,6 @@ export const useReaderStore = create<ReaderStore>((set) => ({
     consentSession: null,
     questionOperation: state.questionOperation + 1, questionStatus: 'idle', questionText: '',
     questionLanguage: null, questionAnswer: null, questionError: null,
+    voiceOperation: state.voiceOperation + 1, voiceStatus: 'idle', voiceError: null,
     pendingIndex: null, error: state.document ? null : state.error, errorSource: state.document ? null : state.errorSource }))
 }));

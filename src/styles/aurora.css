@@ -36,6 +36,7 @@
 .aurora-orb--translating { animation: aurora-breathe 4s ease-in-out infinite; opacity: .7; }
 .aurora-orb--thinking { animation: aurora-breathe 4s ease-in-out infinite; opacity: .75; }
 .aurora-orb--answering { animation: aurora-breathe 2.4s ease-in-out infinite; }
+.aurora-orb--listening { animation: aurora-breathe 2s ease-in-out infinite; box-shadow: inset 0 0 15px #ffffff44, 0 0 28px #2dd4bf8a; }
 @keyframes aurora-breathe { 50% { transform: scale(1.08); opacity: .85; } }
 .aurora-status { margin: 0 0 16px; font-weight: 600; letter-spacing: .01em; }
 .aurora-meta { display: grid; gap: 4px; margin-bottom: 18px; padding: 11px 13px; border: 1px solid #ffffff14; border-radius: 11px; background: #ffffff09; text-align: left; }
@@ -87,6 +88,11 @@ button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
 .aurora-answer p { margin: 6px 0; white-space: pre-wrap; }
 .aurora-answer small { color: var(--muted); }
 .aurora-question > p[role="status"] { margin: 0; color: var(--mint); }
+.aurora-voice { display: grid; gap: 7px; }
+.aurora-voice > button, .aurora-voice [role="group"] > button { border: 1px solid #58657f; background: #202a40; color: #f1f5f9; }
+.aurora-voice [role="group"] > button { margin-right: 6px; }
+.aurora-voice p { margin: 4px 0; }
+.aurora-voice [role="status"] { color: var(--mint); }
 .aurora-panel--minimized .aurora-header { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .aurora-orb { animation: none !important; } }
 @media (max-width: 360px) { .aurora-body { padding: 14px; } }
