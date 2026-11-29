@@ -78,4 +78,13 @@ describe('microphone recorder cleanup', () => {
     await expect(new AudioRecorder().start(vi.fn())).rejects.toThrow('blocked');
     expect(stopTrack).toHaveBeenCalled();
   });
+  it('signals the duration limit and caps samples even if the next frame extends past it', async () => {
+    const onLimit = vi.fn();
+    const recorder = new AudioRecorder();
+    await recorder.start(onLimit);
+    context.processor.onaudioprocess?.({ inputBuffer: { getChannelData: () => new Float32Array(48_000 * 20 + 10) } });
+    await Promise.resolve();
+    expect(onLimit).toHaveBeenCalledOnce();
+    expect(recorder.stop().size).toBeLessThanOrEqual(44 + 16_000 * 20 * 2);
+  });
 });
