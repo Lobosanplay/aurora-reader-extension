@@ -28,7 +28,14 @@ export const strings = {
     answer: 'Answer', sourcePage: 'Based on selected page excerpts (AI-generated)',
     sourceGeneral: 'General AI knowledge, not sourced to this page',
     sourceInsufficient: 'Page context was insufficient',
-    retryQuestion: 'Try question again'
+    retryQuestion: 'Try question again',
+    shortenTranscript: 'The transcript exceeds 1,000 characters. Shorten it before asking.',
+    microphone: 'Microphone controls', recordQuestion: 'Record a question', microphoneRequest: 'Waiting for microphone permission…',
+    recording: 'Microphone recording (up to 20 seconds)', finishRecording: 'Finish recording',
+    cancelRecording: 'Cancel microphone', discardRecording: 'Discard recording',
+    audioConsentTitle: 'Send this recording for transcription?',
+    audioConsentBody: 'Only this short audio clip will go to your configured Aurora backend and may be processed by an external AI provider. No page text or question is sent yet. You can review and edit the transcript before separately choosing to send a question.',
+    sendAudio: 'Send audio', transcribing: 'Transcribing audio…'
   },
   es: {
     brand: 'Aurora Reader', ready: 'Listo para leer', extracting: 'Buscando el artículo…',
@@ -59,6 +66,13 @@ export const strings = {
     answer: 'Respuesta', sourcePage: 'Basada en fragmentos de la página (generada por IA)',
     sourceGeneral: 'Conocimiento general de IA, no basado en esta página',
     sourceInsufficient: 'El contexto de la página fue insuficiente',
-    retryQuestion: 'Reintentar pregunta'
+    retryQuestion: 'Reintentar pregunta',
+    shortenTranscript: 'La transcripción supera los 1000 caracteres. Acórtala antes de preguntar.',
+    microphone: 'Controles del micrófono', recordQuestion: 'Grabar una pregunta', microphoneRequest: 'Esperando permiso del micrófono…',
+    recording: 'Grabando con el micrófono (hasta 20 segundos)', finishRecording: 'Terminar grabación',
+    cancelRecording: 'Cancelar micrófono', discardRecording: 'Descartar grabación',
+    audioConsentTitle: '¿Enviar esta grabación para transcribirla?',
+    audioConsentBody: 'Solo este audio breve se enviará al servidor Aurora configurado y podría procesarlo un proveedor externo de IA. Aún no se envía texto de la página ni ninguna pregunta. Puedes revisar y editar la transcripción antes de decidir por separado si envías la pregunta.',
+    sendAudio: 'Enviar audio', transcribing: 'Transcribiendo audio…'
   }
 };

@@ -20,6 +20,7 @@ export function useAudioPlayer(): {
     const state = useReaderStore.getState();
     if (!state.document || state.status === 'extracting' || state.status === 'reading' || state.status === 'starting' ||
       state.translationStatus === 'translating' || state.translationStatus === 'awaiting_consent' ||
+      (state.voiceStatus !== 'idle' && state.voiceStatus !== 'error') ||
       ['awaiting_consent', 'thinking', 'starting_answer', 'answering'].includes(state.questionStatus) ||
       (state.narration === 'translated' && (state.translationStatus !== 'ready' ||
         state.document.chunks.some((chunk) => !chunk.translatedText)))) return;
