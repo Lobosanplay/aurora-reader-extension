@@ -100,4 +100,17 @@ describe('voice transcription session', () => {
     expect(await session.upload()).toBeNull();
     expect(transcribe).not.toHaveBeenCalled();
   });
+  it('clears the duration timer when WAV encoding fails', async () => {
+    vi.useFakeTimers();
+    try {
+      recorder.stop.mockImplementationOnce(() => { throw new Error('invalid audio'); });
+      await session.start();
+      expect(vi.getTimerCount()).toBe(1);
+      session.finish();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(useReaderStore.getState().voiceStatus).toBe('error');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
