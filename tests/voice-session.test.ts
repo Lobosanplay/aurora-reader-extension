@@ -89,4 +89,15 @@ describe('voice transcription session', () => {
     expect(useReaderStore.getState().voiceError).not.toContain('server details');
     expect(useReaderStore.getState().questionStatus).toBe('idle');
   });
+  it('stops recording and shows an error when the microphone disconnects', async () => {
+    await session.start();
+    const onEnded = recorder.start.mock.calls[0][1] as () => void;
+    onEnded();
+    expect(recorder.cancel).toHaveBeenCalled();
+    expect(useReaderStore.getState()).toMatchObject({
+      voiceStatus: 'error', voiceError: 'The microphone disconnected. Reconnect it and try again.'
+    });
+    expect(await session.upload()).toBeNull();
+    expect(transcribe).not.toHaveBeenCalled();
+  });
 });
