@@ -87,4 +87,18 @@ describe('microphone recorder cleanup', () => {
     expect(onLimit).toHaveBeenCalledOnce();
     expect(recorder.stop().size).toBeLessThanOrEqual(44 + 16_000 * 20 * 2);
   });
+  it('notifies when the microphone track ends and detaches its listener on cancellation', async () => {
+    const track = new EventTarget() as EventTarget & { stop: ReturnType<typeof vi.fn> };
+    track.stop = vi.fn();
+    getUserMedia.mockResolvedValueOnce({ getTracks: () => [track] });
+    const onEnded = vi.fn();
+    const recorder = new AudioRecorder();
+    await recorder.start(vi.fn(), onEnded);
+    track.dispatchEvent(new Event('ended'));
+    expect(onEnded).toHaveBeenCalledOnce();
+    recorder.cancel();
+    track.dispatchEvent(new Event('ended'));
+    expect(onEnded).toHaveBeenCalledOnce();
+    expect(track.stop).toHaveBeenCalledOnce();
+  });
 });

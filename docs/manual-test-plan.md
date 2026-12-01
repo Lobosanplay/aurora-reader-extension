@@ -34,10 +34,22 @@ Until the provider issue is fixed, verify the UI and offline tests without claim
 
 ## Push-to-talk transcription (Chrome and Brave independently)
 
-This section is **not verified in a browser yet**. Record the browser/version and whether microphone access from the activated content-script widget succeeds. If it fails, keep typed questions available and investigate whether an extension-owned document is actually required before adding permissions. Do not claim live transcription while the provider is unavailable.
+The user reports that a browser probe succeeded, but did not supply a browser/version or a full voice-flow result. Record Chrome and Brave separately before marking this section browser-verified. If capture fails in either, keep typed questions available and investigate whether an extension-owned document is actually required before adding permissions. Do not claim live transcription while the provider is unavailable.
 
 1. Click Record on a supported article. Verify a visible permission prompt and recording indicator; Finish and Discard are keyboard-accessible. Deny permission and disconnect the microphone: expect a useful error and no live tracks. No capture begins on widget activation alone.
 2. Record a short question. Pause active narration and check that no speech overlaps recording. Finish, review audio-upload consent, then Discard. Verify no `/transcribe` request. Repeat and confirm; inspect the actual multipart request for one bounded `audio/wav` RIFF/WAVE PCM clip, no page text or transcript. Confirm no upload before consent.
 3. Verify a real recording auto-stops near 20 seconds and does not exceed 5,000,000 bytes. Test a near-silent/empty recording, unavailable capture APIs, repeated clicks and permission requests. Check that media tracks stop after Finish, Discard, Stop, minimize, close, navigation and same-URL article replacement.
 4. With an authorized test backend/provider, inspect the transcript in the editable question field. Edit it and verify it is **not** submitted automatically. Sending the question must still require the separate page-excerpt consent. For transcripts longer than 1,000 characters, the user must shorten them before asking.
 5. Cancel upload during transcription; Stop, close or navigate before a late response. Verify it never overwrites a new question/session. Test provider unavailability, timeout, malformed transcript, rate limit and backend offline; typed questions must remain usable. Recheck 200% zoom, reduced motion, keyboard focus and generated manifest permissions.
+
+### Voice-flow verification record — 2026-12-01
+
+| Scope | Result | Evidence / next action |
+|---|---|---|
+| Widget → WAV → worker message → editable transcript → separate question consent → answer speech → explicit Resume | **Passed in controlled jsdom test** | `tests/voice-journey.test.tsx` uses real session/recorder/encoder/widget and a controlled `chrome.runtime.sendMessage` response; it does not exercise the actual browser extension runtime, HTTP or an AI provider. |
+| Capture failure, cancellation and stale data | **Passed in offline tests** | `tests/audio-recorder.test.ts`, `tests/voice-session.test.ts`, `tests/voice-controls.test.tsx` and `tests/api-messaging.test.ts` cover track disconnection, Stop/navigation, late responses, WAV limits, timer cleanup and worker tab cancellation. |
+| Chrome microphone + full journey | **Not verified here** | No Chrome binary was found on this environment's `PATH`. Run steps 1–5 above in Chrome and record version, request behavior and outcomes. |
+| Brave microphone + full journey | **Not verified here** | Brave Browser `158.1.100.59` is installed. A headless load with a temporary profile timed out before returning page output; it did not click the toolbar or test the microphone. Repeat steps 1–5 interactively and record outcomes. |
+| Live transcription and answer against an authorized provider | **Not verified** | The previously reported provider issue remains unconfirmed as resolved. Controlled responses establish UI behavior, not inference success. |
+
+The user's earlier browser probe is useful feasibility feedback, but the browser, version and verified steps were not specified; it is not a substitute for the two browser records above. Do not add offscreen or new permissions without a reproduced browser failure requiring them.

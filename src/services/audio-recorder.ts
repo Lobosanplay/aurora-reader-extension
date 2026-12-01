@@ -7,12 +7,14 @@ export class AudioRecorder {
   private source: MediaStreamAudioSourceNode | null = null;
   private processor: ScriptProcessorNode | null = null;
   private sink: GainNode | null = null;
+  private tracks: MediaStreamTrack[] = [];
+  private trackEnded: (() => void) | null = null;
   private frames: Float32Array[] = [];
   private count = 0;
   private active = false;
   private requesting = false;
 
-  async start(onLimit: () => void): Promise<void> {
+  async start(onLimit: () => void, onEnded: () => void = () => undefined): Promise<void> {
     if (this.active || this.requesting || this.stream) throw new Error('A recording is already active.');
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined') {
       throw new Error('Microphone capture is unavailable in this browser.');
@@ -52,9 +54,17 @@ export class AudioRecorder {
       this.source = source;
       this.processor = processor;
       this.sink = sink;
+      this.tracks = stream.getTracks();
+      this.trackEnded = () => {
+        if (token === this.generation && this.active) onEnded();
+      };
+      this.tracks.forEach((track) => track.addEventListener?.('ended', this.trackEnded!));
       await context.resume();
       if (token !== this.generation) throw new Error('Recording cancelled.');
       if (context.state !== 'running') throw new Error('The browser blocked microphone audio processing.');
+      if (this.tracks.some((track) => track.readyState === 'ended')) {
+        throw new Error('The microphone disconnected. Reconnect it and try again.');
+      }
       this.requesting = false;
       this.active = true;
     } catch (error) {
@@ -91,6 +101,9 @@ export class AudioRecorder {
     this.source?.disconnect();
     this.processor?.disconnect();
     this.sink?.disconnect();
+    if (this.trackEnded) this.tracks.forEach((track) => track.removeEventListener?.('ended', this.trackEnded!));
+    this.tracks = [];
+    this.trackEnded = null;
     this.stream?.getTracks().forEach((track) => track.stop());
     if (this.context) void this.context.close().catch(() => undefined);
     this.stream = null;

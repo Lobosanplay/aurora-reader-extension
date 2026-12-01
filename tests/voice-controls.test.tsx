@@ -85,4 +85,47 @@ describe('voice question controls', () => {
     flushSync(() => root.unmount());
     mount.remove();
   });
+  it('never inserts a late transcript after Stop or same-URL article replacement', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000');
+    vi.stubEnv('VITE_TRANSLATION_LANGUAGES', 'en,es');
+    const [{ QuestionControls }, { useReaderStore }, { strings }] = await Promise.all([
+      import('../src/components/QuestionControls'),
+      import('../src/stores/reader-store'),
+      import('../src/components/strings')
+    ]);
+    const article = { url: 'https://example.test/article', title: 'Original', language: 'en',
+      chunks: [{ id: 'one', index: 0, originalText: 'Original passage.' }] };
+    useReaderStore.getState().beginExtraction();
+    useReaderStore.getState().setDocument(article);
+    const mount = document.createElement('div');
+    document.body.append(mount);
+    const root = createRoot(mount);
+    flushSync(() => root.render(<QuestionControls labels={strings.en} interrupt={vi.fn()} speakAnswer={vi.fn()} />));
+    try {
+      for (const invalidate of [() => useReaderStore.getState().stop(), () => {
+        useReaderStore.getState().beginExtraction();
+        useReaderStore.getState().setDocument({ ...article, title: 'Replacement' });
+      }]) {
+        let operation = 0;
+        flushSync(() => {
+          operation = useReaderStore.getState().beginVoice();
+          useReaderStore.getState().voiceStarted(operation);
+          useReaderStore.getState().voiceRecorded(operation);
+        });
+        let finish!: (text: string) => void;
+        actions.upload.mockImplementationOnce(() => {
+          useReaderStore.getState().voiceUploading(operation);
+          return new Promise<string>((resolve) => { finish = resolve; });
+        });
+        flushSync(() => (mount.querySelector('.aurora-voice .aurora-consent-actions button:first-child') as HTMLButtonElement).click());
+        flushSync(invalidate);
+        finish('Stale private transcript');
+        await Promise.resolve();
+        expect((mount.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
+      }
+    } finally {
+      flushSync(() => root.unmount());
+      mount.remove();
+    }
+  });
 });

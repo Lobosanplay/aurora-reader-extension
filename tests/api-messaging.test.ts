@@ -65,6 +65,29 @@ describe('background API routing', () => {
     pending.cancelTab(3);
     expect(pending.pendingCount()).toBe(0);
   });
+  it('routes bounded WAV bytes from the active document and cancels transcription on navigation', async () => {
+    let resolve!: (result: { text: string; language: null }) => void;
+    const transcribe = vi.fn<(audio: Blob, options: { signal: AbortSignal; language?: string }) =>
+      Promise<{ text: string; language: null }>>()
+      .mockImplementation(() => new Promise((done) => { resolve = done; }));
+    const client = { ...fakeClient(), transcribe } as unknown as AuroraApiClient;
+    const router = createApiRouter(client, 'extension');
+    const audio = { action: 'AURORA_API_REQUEST', operation: 'transcribe', requestId: 'wav-1',
+      payload: { bytes: [82, 73, 70, 70, 1, 2], language: 'en' } };
+    const respond = vi.fn();
+    expect(router.listener(audio, { ...sender, frameId: 1 }, respond)).toBeUndefined();
+    expect(router.listener({ ...audio, payload: { bytes: [999] } }, sender, respond)).toBeUndefined();
+    expect(router.listener(audio, sender, respond)).toBe(true);
+    expect(transcribe).toHaveBeenCalledWith(expect.objectContaining({ type: 'audio/wav', size: 6 }),
+      expect.objectContaining({ language: 'en', signal: expect.any(AbortSignal) }));
+    expect(transcribe.mock.calls[0][0]).toBeInstanceOf(Blob);
+    router.cancelTab(3);
+    expect(transcribe.mock.calls[0][1].signal.aborted).toBe(true);
+    resolve({ text: 'Old page question', language: null });
+    await flush();
+    expect(respond).not.toHaveBeenCalled();
+    expect(router.pendingCount()).toBe(0);
+  });
 });
 
 describe('content API messaging', () => {

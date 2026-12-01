@@ -89,4 +89,28 @@ describe('voice transcription session', () => {
     expect(useReaderStore.getState().voiceError).not.toContain('server details');
     expect(useReaderStore.getState().questionStatus).toBe('idle');
   });
+  it('stops recording and shows an error when the microphone disconnects', async () => {
+    await session.start();
+    const onEnded = recorder.start.mock.calls[0][1] as () => void;
+    onEnded();
+    expect(recorder.cancel).toHaveBeenCalled();
+    expect(useReaderStore.getState()).toMatchObject({
+      voiceStatus: 'error', voiceError: 'The microphone disconnected. Reconnect it and try again.'
+    });
+    expect(await session.upload()).toBeNull();
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+  it('clears the duration timer when WAV encoding fails', async () => {
+    vi.useFakeTimers();
+    try {
+      recorder.stop.mockImplementationOnce(() => { throw new Error('invalid audio'); });
+      await session.start();
+      expect(vi.getTimerCount()).toBe(1);
+      session.finish();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(useReaderStore.getState().voiceStatus).toBe('error');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

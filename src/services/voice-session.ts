@@ -29,7 +29,11 @@ export class VoiceSession {
       return !this.disposed && current.sessionId === session && current.voiceOperation === operation;
     };
     try {
-      await this.recorder.start(() => { if (valid()) this.finish(); });
+      await this.recorder.start(() => { if (valid()) this.finish(); }, () => {
+        if (!valid() || useReaderStore.getState().voiceStatus !== 'recording') return;
+        this.cleanup();
+        useReaderStore.getState().voiceFailed(operation, 'The microphone disconnected. Reconnect it and try again.');
+      });
       if (!valid()) { this.recorder.cancel(); return; }
       useReaderStore.getState().voiceStarted(operation);
       this.timer = setTimeout(() => { if (valid()) this.finish(); }, CAPTURE_SECONDS * 1000);
@@ -44,12 +48,13 @@ export class VoiceSession {
     if (state.voiceStatus !== 'recording') return;
     try {
       this.clip = this.recorder.stop();
-      if (this.timer) clearTimeout(this.timer);
-      this.timer = null;
       state.voiceRecorded(state.voiceOperation);
     } catch {
       this.clip = null;
       state.voiceFailed(state.voiceOperation, 'Recording was empty or could not be encoded. Try again.');
+    } finally {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
     }
   }
 
